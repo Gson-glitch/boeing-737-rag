@@ -29,6 +29,7 @@ A Retrieval-Augmented Generation (RAG) system for querying the Boeing 737 Operat
 - tesseract-ocr
 
 ### Installation
+
 ```bash
 # Clone repository
 git clone https://github.com/Gson-glitch/boeing-737-rag.git
@@ -43,6 +44,7 @@ cp .env.example .env
 ```
 
 ### Setup
+
 ```bash
 # 1. Process the manual (chunking + contextualization)
 python scripts/process_manual.py
@@ -52,6 +54,7 @@ python scripts/build_index.py
 ```
 
 ### Run API Server
+
 ```bash
 python main.py
 ```
@@ -59,6 +62,7 @@ python main.py
 Server runs at `http://localhost:8000`
 
 ### Query Example
+
 ```bash
 curl -X POST http://localhost:8000/api/v1/query \
   -H "Content-Type: application/json" \
@@ -66,6 +70,7 @@ curl -X POST http://localhost:8000/api/v1/query \
 ```
 
 Response:
+
 ```json
 {
   "answer": "The amber STAIRS Operating (OPER) light indicates the airstair is in transit [Document 1].",
@@ -74,12 +79,15 @@ Response:
 ```
 
 ## 🧪 Testing
+
 ### Run Evaluation
+
 ```bash
 python scripts/evaluate_system.py
 ```
 
 ## 📁 Project Structure
+
 ```
 boeing-737-rag/
 ├── data/

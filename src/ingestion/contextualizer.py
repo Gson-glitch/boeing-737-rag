@@ -1,11 +1,11 @@
 import logging
 import time
 
-import google.generativeai as genai
-from google.api_core import exceptions as google_exceptions
+from google import genai
+from google.genai import errors as genai_errors
 from tenacity import (
     retry,
-    retry_if_exception_type,
+    retry_if_exception,
     stop_after_attempt,
     wait_exponential,
 )
@@ -25,12 +25,20 @@ def log_retry(retry_state):
     )
 
 
+def _is_retryable_api_error(exc: BaseException) -> bool:
+    """True for Gemini 429 (rate limit) and 503 (unavailable) responses."""
+    return isinstance(exc, genai_errors.APIError) and getattr(exc, "code", None) in (
+        429,
+        503,
+    )
+
+
 class Contextualizer:
     """Add contextual information to chunks using Gemini."""
 
     def __init__(self, api_key: str, requests_per_minute: int = 50):
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel("gemini-2.5-pro")
+        self.client = genai.Client(api_key=api_key)
+        self.model_name = "gemini-2.5-pro"
         # Proactive throttle: add buffer to 60 RPM limit
         self.delay_seconds = 60.0 / requests_per_minute
 
@@ -48,12 +56,7 @@ class Contextualizer:
         return chunks
 
     @retry(
-        retry=retry_if_exception_type(
-            (
-                google_exceptions.ResourceExhausted,  # 429
-                google_exceptions.ServiceUnavailable,  # 503
-            )
-        ),
+        retry=retry_if_exception(_is_retryable_api_error),
         wait=wait_exponential(multiplier=2, min=5, max=60),
         stop=stop_after_attempt(5),
         before_sleep=log_retry,
@@ -74,7 +77,9 @@ class Contextualizer:
         )
 
         try:
-            response = self.model.generate_content(prompt)
+            response = self.client.models.generate_content(
+                model=self.model_name, contents=prompt
+            )
             return str(response.text.strip())
         except Exception as e:
             logger.error(

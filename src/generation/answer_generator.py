@@ -2,7 +2,7 @@ import logging
 import re
 import textwrap
 
-import google.generativeai as genai
+from google import genai
 
 logger = logging.getLogger(__name__)
 
@@ -18,8 +18,8 @@ class AnswerGenerator:
         """
         Initialize answer generator.
         """
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel(model_name)
+        self.client = genai.Client(api_key=api_key)
+        self.model_name = model_name
         logger.info(f"Answer generator ready (model={model_name})")
 
     def generate(
@@ -42,7 +42,9 @@ class AnswerGenerator:
 
         # Generate answer
         logger.info(f"Generating answer for: '{query[:50]}...'")
-        response = self.model.generate_content(prompt)
+        response = self.client.models.generate_content(
+            model=self.model_name, contents=prompt
+        )
         answer = response.text.strip()
         cited_pages = self._extract_cited_pages(answer, top_chunks)
         answer = re.sub(r" ?" + self.CITATION_PATTERN, "", answer).strip()
